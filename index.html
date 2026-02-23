@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HTML → PDF Converter</title>
+  <style>
+    /* ── Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg:          #0f0f13;
+      --bg2:         #1e1e2e;
+      --bg3:         #12121a;
+      --border:      #2e2e42;
+      --border2:     #3d3d5c;
+      --text:        #e2e8f0;
+      --text-muted:  #94a3b8;
+      --text-code:   #a5f3fc;
+      --accent1:     #818cf8;
+      --accent2:     #38bdf8;
+      --tip-strong:  #c4b5fd;
+      --btn-sec-bg:  #2e2e42;
+      --btn-sec-txt: #e2e8f0;
+      --success-bg:  #052e16;
+      --success-bd:  #16a34a;
+      --success-txt: #4ade80;
+      --error-bg:    #2d0000;
+      --error-bd:    #dc2626;
+      --error-txt:   #f87171;
+      --shadow:      rgba(0,0,0,0.4);
+      --placeholder: #3d3d5c;
+      --toggle-icon: '☀️';
+    }
+
+    [data-theme="light"] {
+      --bg:          #f1f5f9;
+      --bg2:         #ffffff;
+      --bg3:         #f8fafc;
+      --border:      #cbd5e1;
+      --border2:     #94a3b8;
+      --text:        #1e293b;
+      --text-muted:  #64748b;
+      --text-code:   #0369a1;
+      --accent1:     #6366f1;
+      --accent2:     #0ea5e9;
+      --tip-strong:  #7c3aed;
+      --btn-sec-bg:  #e2e8f0;
+      --btn-sec-txt: #1e293b;
+      --success-bg:  #f0fdf4;
+      --success-bd:  #16a34a;
+      --success-txt: #15803d;
+      --error-bg:    #fff1f2;
+      --error-bd:    #dc2626;
+      --error-txt:   #b91c1c;
+      --shadow:      rgba(0,0,0,0.1);
+      --placeholder: #94a3b8;
+      --toggle-icon: '🌙';
+    }
+
+    /* ── Reset & base ────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 0;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ── Top bar ─────────────────────────────────────────── */
+    .topbar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    #btn-theme {
+      background: var(--btn-sec-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #btn-theme:hover { border-color: var(--accent1); }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    header h1 {
+      font-size: clamp(1.5rem, 5vw, 2.1rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: clamp(0.85rem, 3vw, 0.95rem);
+    }
+
+    /* ── Card ────────────────────────────────────────────── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(16px, 4vw, 28px);
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 8px 40px var(--shadow);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    /* ── Labels ──────────────────────────────────────────── */
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent1);
+      margin-bottom: 10px;
+    }
+
+    /* ── Textarea ────────────────────────────────────────── */
+    textarea {
+      width: 100%;
+      height: clamp(180px, 30vw, 280px);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-code);
+      font-family: 'Courier New', monospace;
+      font-size: clamp(0.78rem, 2.5vw, 0.85rem);
+      line-height: 1.6;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, background 0.3s;
+    }
+    textarea:focus { border-color: var(--accent1); }
+    textarea::placeholder { color: var(--placeholder); }
+
+    /* ── Options row ─────────────────────────────────────── */
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 18px 0;
+      align-items: flex-end;
+    }
+
+    .option-group { display: flex; flex-direction: column; gap: 5px; flex: 1 1 180px; }
+
+    .option-group label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="text"] {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.3s;
+      width: 100%;
+    }
+    input[type="text"]:focus { border-color: var(--accent1); }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: none;
+      font-size: clamp(0.82rem, 2.5vw, 0.9rem);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    #btn-preview { background: var(--btn-sec-bg); color: var(--btn-sec-txt); border: 1px solid var(--border); }
+    #btn-preview:hover { border-color: var(--accent1); }
+
+    #btn-convert {
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff;
+      flex: 1 1 auto;
+    }
+    #btn-convert:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    #btn-clear { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+    #btn-clear:hover { border-color: var(--error-bd); color: var(--error-txt); }
+
+    /* ── Status ──────────────────────────────────────────── */
+    .status {
+      margin-top: 14px;
+      padding: 11px 15px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      line-height: 1.5;
+    }
+    .status.success { background: var(--success-bg); border: 1px solid var(--success-bd); color: var(--success-txt); display: block; }
+    .status.error   { background: var(--error-bg);   border: 1px solid var(--error-bd);   color: var(--error-txt);   display: block; }
+
+    /* ── Tip ─────────────────────────────────────────────── */
+    .tip {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 8px;
+      font-size: clamp(0.78rem, 2.3vw, 0.82rem);
+      color: var(--text-muted);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      line-height: 1.7;
+      transition: background 0.3s;
+    }
+    .tip strong { color: var(--tip-strong); }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+
+    /* ── Preview ─────────────────────────────────────────── */
+    #preview-section { display: none; }
+    #preview-section.visible { display: block; }
+
+    #preview-frame {
+      width: 100%;
+      height: clamp(300px, 50vw, 520px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    footer {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 40px;
+      margin-bottom: 24px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      text-align: center;
+    }
+
+    .footer-brand {
+      font-size: clamp(0.82rem, 2.5vw, 0.9rem);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .footer-brand span {
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .footer-url {
+      margin-top: 4px;
+      font-size: clamp(0.75rem, 2vw, 0.82rem);
+      color: var(--text-muted);
+    }
+
+    .footer-url a {
+      color: var(--accent2);
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .footer-url a:hover { opacity: 0.75; text-decoration: underline; }
+
+    .footer-copy {
+      margin-top: 6px;
+      font-size: clamp(0.7rem, 1.8vw, 0.76rem);
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    /* ── Mobile tweaks ───────────────────────────────────── */
+    @media (max-width: 480px) {
+      .actions { flex-direction: column; }
+      .actions button { width: 100%; }
+      #btn-convert { order: -1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Theme toggle -->
+<div class="topbar">
+  <button id="btn-theme" aria-label="Cambiar tema">🌙 Modo claro</button>
+</div>
+
+<!-- Header -->
+<header>
+  <h1>⚡ HTML → PDF Converter</h1>
+  <p>Copia y pega el código HTML y se genera un archivo PDF.</p>
+</header>
+
+<!-- Main card -->
+<div class="card">
+
+  <div class="section-label">📋 Código HTML</div>
+  <textarea id="html-input"
+    placeholder="Pega aquí tu código HTML...&#10;Ejemplo:&#10;&lt;h1&gt;Mi Documento&lt;/h1&gt;&#10;&lt;p&gt;Este es el contenido que quiero convertir a PDF.&lt;/p&gt;">
+  </textarea>
+
+  <div class="options">
+    <div class="option-group">
+      <label>Nombre del archivo</label>
+      <input type="text" id="filename" value="documento" placeholder="nombre-del-archivo" />
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="btn-preview">👁 Vista previa</button>
+    <button id="btn-convert">🖨 Generar PDF</button>
+    <button id="btn-clear">✕ Limpiar</button>
+  </div>
+
+  <div id="status" class="status"></div>
+
+  <div class="tip">
+    💡 <strong>Cómo guardar el PDF:</strong> Al pulsar "Generar PDF" se abre el diálogo de impresión.
+    Cambia el destino a <strong>«Guardar como PDF»</strong> y pulsa <strong>Guardar</strong>.
+    El PDF tendrá exactamente las dimensiones de tu HTML, sin cortes ni páginas adicionales.
+  </div>
+
+  <hr class="divider" id="preview-divider" style="display:none">
+
+  <div id="preview-section">
+    <div class="section-label">🖼 Vista previa</div>
+    <iframe id="preview-frame" title="Vista previa HTML"></iframe>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-brand">
+    Aplicación creada por <span>Elena Plaza Moreno</span> · Urgencias y Emergencias®
+  </div>
+  <div class="footer-url">
+    <a href="https://www.urgenciasyemergen.com" target="_blank" rel="noopener">
+      www.urgenciasyemergen.com
+    </a>
+  </div>
+  <div class="footer-copy">
+    © <span id="year"></span> Urgencias y Emergencias®. Todos los derechos reservados.
+  </div>
+</footer>
+
+<script>
+  /* ── Theme toggle ───────────────────────────────────── */
+  const html     = document.documentElement;
+  const btnTheme = document.getElementById('btn-theme');
+
+  function applyTheme(theme) {
+    html.setAttribute('data-theme', theme);
+    btnTheme.textContent = theme === 'dark' ? '☀️ Modo claro' : '🌙 Modo oscuro';
+    localStorage.setItem('theme', theme);
+  }
+
+  // Load saved preference or system preference
+  const saved = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+
+  btnTheme.addEventListener('click', () => {
+    applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ── Footer year ─────────────────────────────────────── */
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ── App logic ──────────────────────────────────────── */
+  const htmlInput    = document.getElementById('html-input');
+  const btnPreview   = document.getElementById('btn-preview');
+  const btnConvert   = document.getElementById('btn-convert');
+  const btnClear     = document.getElementById('btn-clear');
+  const statusEl     = document.getElementById('status');
+  const previewSec   = document.getElementById('preview-section');
+  const previewFrame = document.getElementById('preview-frame');
+  const previewDiv   = document.getElementById('preview-divider');
+
+  function setStatus(msg, type) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status ' + type;
+  }
+
+  function clearStatus() {
+    statusEl.className = 'status';
+    statusEl.textContent = '';
+  }
+
+  function getCode() { return htmlInput.value.trim(); }
+
+  // Injects a script that measures real content dimensions at load time
+  // and sets @page size to match → single-page PDF, no breaks
+  function buildPrintHtml(code) {
+    const printScript = `<script>
+window.addEventListener('load', function() {
+  var w = document.documentElement.scrollWidth;
+  var h = document.documentElement.scrollHeight;
+  var style = document.createElement('style');
+  style.textContent = [
+    '@page { size: ' + w + 'px ' + h + 'px; margin: 0; }',
+    'html, body { width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; }',
+    'body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }'
+  ].join('\\n');
+  document.head.appendChild(style);
+});
+<\/script>`;
+
+    if (code.toLowerCase().includes('</head>')) {
+      return code.replace(/<\/head>/i, printScript + '\n</head>');
+    }
+    if (code.toLowerCase().includes('<html')) {
+      return code.replace(/<html[^>]*>/i, m => m + '\n<head>' + printScript + '</head>');
+    }
+    // Bare fragment
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; color: #111; line-height: 1.6; }
+    img  { max-width: 100%; }
+  </style>
+  ${printScript}
+</head>
+<body>${code}</body>
+</html>`;
+  }
+
+  btnPreview.addEventListener('click', () => {
+    const code = getCode();
+    if (!code) { setStatus('⚠ Primero pega tu código HTML.', 'error'); return; }
+    clearStatus();
+    previewFrame.srcdoc = buildPrintHtml(code);
+    previewSec.classList.add('visible');
+    previewDiv.style.display = '';
+    previewFrame.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  btnConvert.addEventListener('click', () => {
+    const code = getCode();
+    if (!code) { setStatus('⚠ Primero pega tu código HTML.', 'error'); return; }
+
+    const html = buildPrintHtml(code);
+
+    const popup = window.open('', '_blank', 'width=960,height=720,scrollbars=yes');
+    if (!popup) {
+      setStatus('❌ El navegador bloqueó la ventana emergente. Permite las popups para este sitio e inténtalo de nuevo.', 'error');
+      return;
+    }
+
+    popup.document.open();
+    popup.document.write(html);
+    popup.document.close();
+
+    const triggerPrint = () => {
+      popup.focus();
+      popup.print();
+      popup.onafterprint = () => popup.close();
+    };
+
+    popup.onload = () => setTimeout(triggerPrint, 800);
+    setTimeout(() => { if (!popup.closed) triggerPrint(); }, 2000);
+
+    setStatus('✅ Diálogo de impresión abierto — elige "Guardar como PDF" como destino.', 'success');
+  });
+
+  btnClear.addEventListener('click', () => {
+    htmlInput.value = '';
+    previewSec.classList.remove('visible');
+    previewDiv.style.display = 'none';
+    previewFrame.srcdoc = '';
+    clearStatus();
+  });
+</script>
+</body>
+</html>
